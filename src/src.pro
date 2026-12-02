@@ -33,17 +33,17 @@ TARGET = commhistoryd
 QT += dbus contacts versit
 QT -= gui
 
-PKGCONFIG += ngf-qt5 mce nemonotifications-qt5
-PKGCONFIG += TelepathyQt5 commhistory-qt5 mlite5 mlocale5
-PKGCONFIG += qofono-qt5 qofonoext
+PKGCONFIG += ngf-qt$${QT_MAJOR_VERSION} mce nemonotifications-qt$${QT_MAJOR_VERSION}
+PKGCONFIG += TelepathyQt$${QT_MAJOR_VERSION} commhistory-qt$${QT_MAJOR_VERSION} mlite$${QT_MAJOR_VERSION} mlocale$${QT_MAJOR_VERSION}
+PKGCONFIG += qofono-qt$${QT_MAJOR_VERSION} qofonoext-qt6
 # clock_gettime
 LIBS += -lrt
 
-packagesExist(qt5-boostable) {
+packagesExist(qt$${QT_MAJOR_VERSION}-boostable) {
     DEFINES += HAS_BOOSTER
-    PKGCONFIG += qt5-boostable
+    PKGCONFIG += qt$${QT_MAJOR_VERSION}-boostable
 } else {
-    warning("qt5-boostable not available; startup times will be slower")
+    warning("qt$${QT_MAJOR_VERSION}-boostable not available; startup times will be slower")
 }
 
 # -----------------------------------------------------------------------------

@@ -352,7 +352,7 @@ void MmsHandler::messageReceived(const QString &recId, const QString &mmsId, con
 
     // Update event properties
     event.setSubject(subj);
-    event.setStartTime(QDateTime::fromTime_t(date));
+    event.setStartTime(QDateTime::fromSecsSinceEpoch(date));
     event.setMmsId(mmsId);
     event.setToList(to);
     event.setCcList(cc);

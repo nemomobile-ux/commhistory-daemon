@@ -33,7 +33,7 @@ INCLUDEPATH += . .. \
 
 TEST_SOURCES += $$PWD/testdebug.cpp
 
-PKGCONFIG += mlite5 commhistory-qt5 nemonotifications-qt5 qofono-qt5
+PKGCONFIG += mlite$${QT_MAJOR_VERSION} commhistory-qt$${QT_MAJOR_VERSION} nemonotifications-qt$${QT_MAJOR_VERSION} qofono-qt$${QT_MAJOR_VERSION}
 
 COMMHISTORYDSRCDIR = ../../src
 DEPENDPATH  += $${INCLUDEPATH}

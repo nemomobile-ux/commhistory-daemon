@@ -600,7 +600,7 @@ void TextChannelListener::handleMessages()
         uint id = pendingId(me);
         if (!m_pendingMessageIds.contains(m_Channel->objectPath(), id)) {
             m_messageQueue << me;
-            m_pendingMessageIds.insertMulti(m_Channel->objectPath(), id);
+            m_pendingMessageIds.insert(m_Channel->objectPath(), id);
         }
     }
 
@@ -635,7 +635,7 @@ void TextChannelListener::handleMessages()
                     if (token.isEmpty())
                         token = event.messageToken();
 
-                    modifyTokens[groupId].insertMulti(event.id(), token);
+                    modifyTokens[groupId].insert(event.id(), token);
 
                 } else {
                     qCDebug(lcCommhistoryd) << __PRETTY_FUNCTION__ << "Ignoring recovered message from delivery echo";
@@ -703,7 +703,7 @@ void TextChannelListener::handleMessages()
 
                         modifyEvents[event.groupId()] << originalEvent;
                         modifyMessages[event.groupId()] << message;
-                        modifyTokens[event.groupId()].insertMulti(originalEvent.id(),originalEvent.messageToken());
+                        modifyTokens[event.groupId()].insert(originalEvent.id(),originalEvent.messageToken());
 
                         if (!silent) {
                             nManager->showNotification(originalEvent, targetId(), m_Group.chatType());
@@ -788,7 +788,7 @@ void TextChannelListener::handleMessages()
         if (eventModel().addEvents(addEvents)) {
             processedMessages << addMessages;
             foreach (CommHistory::Event e, addEvents)
-                m_EventTokens.insertMulti(e.id(), e.messageToken());
+                m_EventTokens.insert(e.id(), e.messageToken());
         } else {
             qWarning() << "Adding events failed";
         }
@@ -847,7 +847,7 @@ void TextChannelListener::slotConvModelReady(bool success)
 
         if (conversationModel().addEvent(event)) {
             // Add event token to list to indicate that the event is under committing process.
-            m_EventTokens.insertMulti(event.id(), event.messageToken());
+            m_EventTokens.insert(event.id(), event.messageToken());
         } else  {
             qWarning() << "Adding replace type of event failed!";
         }
@@ -1564,7 +1564,7 @@ void TextChannelListener::slotSaveFailedEvents()
     qCDebug(lcCommhistoryd) << Q_FUNC_INFO;
     if (eventModel().addEvents(m_failedSaveEvents)) {
         foreach (CommHistory::Event e, m_failedSaveEvents)
-            m_EventTokens.insertMulti(e.id(), e.messageToken());
+            m_EventTokens.insert(e.id(), e.messageToken());
     }
     m_failedSaveEvents.clear();
 }
@@ -1829,6 +1829,7 @@ void TextChannelListener::slotRequestPropertyRoomName(Tp::PendingOperation *oper
 
 void TextChannelListener::slotRoomPropertiesChanged(const QVariantMap &changedProperties, const QStringList &invalidatedProperties)
 {
+    Q_UNUSED(invalidatedProperties);
     qCDebug(lcCommhistoryd) << __FUNCTION__;
     processRoomProperties(changedProperties);
 }
@@ -1888,7 +1889,7 @@ void TextChannelListener::slotGroupMembersChanged(
         features << Tp::Contact::FeatureAlias;
 
         Tp::PendingContacts *pc = m_Channel->connection()->contactManager()->upgradeContacts(
-            QList<Tp::ContactPtr>::fromSet(groupMembersAdded), features);
+            QList<Tp::ContactPtr>(groupMembersAdded.begin(), groupMembersAdded.end()), features);
 
         connect(pc,
                 SIGNAL(finished(Tp::PendingOperation *)),

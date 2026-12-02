@@ -349,7 +349,7 @@ void NotificationManager::playClass0SMSAlert()
     if (!m_ngfClient->isConnected())
         m_ngfClient->connect();
 
-    m_ngfEvent = m_ngfClient->play(QLatin1Literal("sms"));
+    m_ngfEvent = m_ngfClient->play(QLatin1String("sms"));
 
     // ask mce to undim the screen
     QString mceMethod = QString::fromLatin1(MCE_DISPLAY_ON_REQ);

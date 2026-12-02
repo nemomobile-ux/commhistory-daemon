@@ -109,9 +109,13 @@ Q_DECL_EXPORT int main(int argc, char **argv)
     setupSigtermHandler();
 
     QScopedPointer<QTranslator> engineeringEnglish(new QTranslator);
-    engineeringEnglish->load("commhistoryd_eng_en", "/usr/share/translations");
+    if(!engineeringEnglish->load("commhistoryd_eng_en", "/usr/share/translations")) {
+        qWarning() << "Cant load translations";
+    }
     QScopedPointer<QTranslator> translator(new QTranslator);
-    translator->load(QLocale(), "commhistoryd", "-", "/usr/share/translations");
+    if(!translator->load(QLocale(), "commhistoryd", "-", "/usr/share/translations")) {
+        qWarning() << "Cant load translations";
+    }
 
     app.installTranslator(engineeringEnglish.data());
     app.installTranslator(translator.data());

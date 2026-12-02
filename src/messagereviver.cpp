@@ -98,7 +98,7 @@ void MessageReviver::onGetStoredMessages(QDBusPendingCallWatcher *call)
 void MessageReviver::updateTokens(const QStringList &tokens,
                                   Tp::ConnectionPtr &connection)
 {
-    QSet<QString> currentTokens = tokens.toSet();
+    QSet<QString> currentTokens(tokens.begin(), tokens.end());
     QSet<QString> initialTokens = m_MessageTokens.take(connection->objectPath());
     bool modified = false;
 

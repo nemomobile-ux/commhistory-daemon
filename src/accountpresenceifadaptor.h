@@ -18,7 +18,7 @@ class QByteArray;
 template<class T> class QList;
 template<class Key, class Value> class QMap;
 class QString;
-class QStringList;
+using QStringList = class QList<QString>;
 class QVariant;
 
 /*
