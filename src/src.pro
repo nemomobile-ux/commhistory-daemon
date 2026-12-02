@@ -21,7 +21,6 @@
 ###############################################################################
 
 include( ../common-project-config.pri )
-include( ../common-vars.pri )
 
 # -----------------------------------------------------------------------------
 # target setup
@@ -36,7 +35,7 @@ QT -= gui
 
 PKGCONFIG += ngf-qt5 mce nemonotifications-qt5
 PKGCONFIG += TelepathyQt5 commhistory-qt5 mlite5 mlocale5
-PKGCONFIG += qofono-qt5 qofonoext contactcache-qt5 qtcontacts-sqlite-qt5-extensions
+PKGCONFIG += qofono-qt5 qofonoext
 # clock_gettime
 LIBS += -lrt
 
@@ -53,7 +52,6 @@ packagesExist(qt5-boostable) {
 HEADERS += logger.h \
            channellistener.h \
            textchannellistener.h \
-           streamchannellistener.h \
            loggerclientobserver.h \
            notificationmanager.h \
            serialisable.h \
@@ -63,13 +61,10 @@ HEADERS += logger.h \
            locstrings.h \
            messagereviver.h \
            connectionutils.h \
-           contactauthorizationlistener.h \
-           contactauthorizer.h \
            constants.h \
            accountoperationsobserver.h \
            accountpresenceifadaptor.h \
            accountpresenceservice.h \
-           lastdialedcache.h \
            debug.h \
            fscleanup.h \
            mmshandler.h \
@@ -81,7 +76,6 @@ SOURCES += main.cpp \
            logger.cpp \
            channellistener.cpp \
            textchannellistener.cpp \
-           streamchannellistener.cpp \
            loggerclientobserver.cpp \
            notificationmanager.cpp \
            serialisable.cpp \
@@ -90,12 +84,9 @@ SOURCES += main.cpp \
            commhistoryservice.cpp \
            messagereviver.cpp \
            connectionutils.cpp \
-           contactauthorizationlistener.cpp \
-           contactauthorizer.cpp \
            accountoperationsobserver.cpp \
            accountpresenceifadaptor.cpp \
            accountpresenceservice.cpp \
-           lastdialedcache.cpp \
            fscleanup.cpp \
            mmshandler.cpp \
            mmspart.cpp \

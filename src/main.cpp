@@ -36,9 +36,7 @@
 #include "accountpresenceservice.h"
 #include "accountpresenceifadaptor.h"
 #include "messagereviver.h"
-#include "contactauthorizationlistener.h"
 #include "connectionutils.h"
-#include "lastdialedcache.h"
 #include "accountoperationsobserver.h"
 #include "fscleanup.h"
 #include "mmshandler.h"
@@ -128,9 +126,6 @@ Q_DECL_EXPORT int main(int argc, char **argv)
 
     ConnectionUtils *utils = new ConnectionUtils(&app);
 
-    // ContactAuthorizationListener needs to be updated with nemo-notifications and new UI handling
-    //new ContactAuthorizationListener(utils, chService);
-
     AccountPresenceService *apService = new AccountPresenceService(utils->accountManager(), &app);
     if (!apService->isRegistered()) {
         qCritical() << "AccountPresenceService registration failed (already running or DBus not found), exiting";
@@ -153,9 +148,6 @@ Q_DECL_EXPORT int main(int argc, char **argv)
 
     NotificationManager::instance();
     qCDebug(lcCommhistoryd) << "NotificationManager created";
-
-    new LastDialedCache(&app);
-    qCDebug(lcCommhistoryd) << "LastDialedCache created";
 
     // Init account operations observer to monitor account removals and to react to them.
     new AccountOperationsObserver(utils->accountManager(), &app);

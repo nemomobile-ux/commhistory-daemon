@@ -20,12 +20,11 @@
 #
 ###############################################################################
 
-!include( ../common-vars.pri ):error( "Unable to install common-vars.pri" )
+PROJECT_NAME = commhistory-daemon
 
 TEMPLATE = subdirs
 SUBDIRS = ut_notificationmanager \
           ut_textchannellistener \
-          ut_streamchannellistener \
           ut_messagereviver
 
 # make sure the destination path exists
