@@ -50,10 +50,10 @@ TS_FILENAME = $${_PRO_FILE_PWD_}/$${CATALOGNAME}.ts
 QM_FILENAME = $${_PRO_FILE_PWD_}/$${CATALOGNAME}_eng_en.qm
 
 # LUPDATE and LRELEASE --------------------------------------------------------
-LUPDATE_CMD = lupdate \
+LUPDATE_CMD = lupdate6 \
               $${SOURCEPATHS} \
               -ts $${TS_FILENAME} && \
-              lrelease \
+              lrelease6 \
               -idbased \
               $${TS_FILENAME} \
               -qm $${QM_FILENAME}

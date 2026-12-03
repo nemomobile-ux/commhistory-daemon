@@ -29,8 +29,6 @@
 
 // CommHistory includes
 #include <CommHistory/commonutils.h>
-#include <CommHistory/GroupModel>
-#include <CommHistory/Group>
 
 // Telepathy includes
 #include <TelepathyQt/Constants>
@@ -63,12 +61,12 @@ static const QString voicemailWaitingCategory = "x-nemo.messaging.voicemail-wait
 // constructor
 //
 NotificationManager::NotificationManager(QObject* parent)
-        : QObject(parent)
-        , m_Initialised(false)
-        , m_contactResolver(0)
-        , m_GroupModel(0)
-        , m_ngfClient(0)
-        , m_ngfEvent(0)
+    : QObject(parent)
+    , m_Initialised(false)
+    , m_contactResolver(0)
+    , m_GroupModel(0)
+    , m_ngfClient(0)
+    , m_ngfEvent(0)
 {
 }
 
@@ -79,7 +77,7 @@ NotificationManager::~NotificationManager()
     qDeleteAll(m_unresolvedNotifications);
 }
 
-void NotificationManager::addModem(QString path)
+void NotificationManager::addModem(const QString &path)
 {
     qCDebug(lcCommhistoryd) << "NotificationManager::addModem" << path;
     QOfonoMessageWaiting *mw = new QOfonoMessageWaiting(this);
@@ -89,6 +87,7 @@ void NotificationManager::addModem(QString path)
 
     connect(mw, SIGNAL(voicemailWaitingChanged(bool)), SLOT(slotVoicemailWaitingChanged()));
     connect(mw, SIGNAL(voicemailMessageCountChanged(int)), SLOT(slotVoicemailWaitingChanged()));
+    connect(mw, SIGNAL(voicemailMailboxNumberChanged(const QString&)), SLOT(slotVoicemailWaitingChanged()));
     connect(mw, SIGNAL(validChanged(bool)), this, SLOT(slotValidChanged(bool)));
 
     if (mw->isValid()) {
@@ -113,6 +112,10 @@ void NotificationManager::init()
     connect(m_contactListener.data(), SIGNAL(contactInfoChanged(RecipientList)),
             SLOT(slotContactInfoChanged(RecipientList)));
 
+    m_eventListener = new UpdatesListener(this);
+    connect(m_eventListener, &UpdatesListener::eventsAdded,
+            this, &NotificationManager::slotEventsAdded);
+
     m_ngfClient = new Ngf::Client(this);
     connect(m_ngfClient, SIGNAL(eventFailed(quint32)), SLOT(slotNgfEventFinished(quint32)));
     connect(m_ngfClient, SIGNAL(eventCompleted(quint32)), SLOT(slotNgfEventFinished(quint32)));
@@ -124,6 +127,7 @@ void NotificationManager::init()
     connect(ofono, SIGNAL(modemRemoved(QString)), this, SLOT(slotModemRemoved(QString)));
     QStringList modems = ofono->modems();
     qCDebug(lcCommhistoryd) << "Created modem manager";
+
     foreach (QString path, modems) {
         addModem(path);
     }
@@ -135,7 +139,7 @@ void NotificationManager::init()
     connect(service, SIGNAL(inboxObservedChanged(bool,QString)), SLOT(slotInboxObservedChanged()));
     connect(service, SIGNAL(callHistoryObservedChanged(bool)), SLOT(slotCallHistoryObservedChanged(bool)));
     connect(service, SIGNAL(observedConversationsChanged(QList<CommHistoryService::Conversation>)),
-                     SLOT(slotObservedConversationsChanged(QList<CommHistoryService::Conversation>)));
+            SLOT(slotObservedConversationsChanged(QList<CommHistoryService::Conversation>)));
 
     groupModel();
 
@@ -245,9 +249,8 @@ void NotificationManager::showNotification(const CommHistory::Event& event,
     qCDebug(lcCommhistoryd) << Q_FUNC_INFO << event.id() << channelTargetId << chatType;
 
     if (event.type() == CommHistory::Event::SMSEvent
-        || event.type() == CommHistory::Event::MMSEvent
-        || event.type() == CommHistory::Event::IMEvent)
-    {
+            || event.type() == CommHistory::Event::MMSEvent
+            || event.type() == CommHistory::Event::IMEvent) {
         bool inboxObserved = CommHistoryService::instance()->inboxObserved();
         if (inboxObserved || isCurrentlyObservedByUI(event, channelTargetId, chatType)) {
             if (!m_ngfClient->isConnected())
@@ -329,9 +332,9 @@ void NotificationManager::showNotification(const CommHistory::Event& event,
 
 void NotificationManager::resolveNotification(PersonalNotification *pn)
 {
-    if (pn->remoteUid() == QLatin1String("<hidden>") ||
-        !pn->chatName().isEmpty() ||
-        pn->recipient().isContactResolved()) {
+    if (pn->remoteUid() == QLatin1String("<hidden>")
+            || !pn->chatName().isEmpty()
+            || pn->recipient().isContactResolved()) {
         // Add notification immediately
         addNotification(pn);
     } else {
@@ -346,7 +349,7 @@ void NotificationManager::playClass0SMSAlert()
     if (!m_ngfClient->isConnected())
         m_ngfClient->connect();
 
-    m_ngfEvent = m_ngfClient->play(QLatin1Literal("sms"));
+    m_ngfEvent = m_ngfClient->play(QLatin1String("sms"));
 
     // ask mce to undim the screen
     QString mceMethod = QString::fromLatin1(MCE_DISPLAY_ON_REQ);
@@ -414,7 +417,8 @@ static void deleteNotifications(
 static void removeListNotifications(
         QList<PersonalNotification *> *notifications, const QString &accountPath, const QList<int> &removeTypes)
 {
-    auto eraseFrom = std::find_if(notifications->begin(), notifications->end(), [&](PersonalNotification *notification) {
+    auto eraseFrom = std::find_if(notifications->begin(), notifications->end(),
+                                  [&](PersonalNotification *notification) {
         return notification->account() == accountPath && removeTypes.contains(notification->eventType());
     });
 
@@ -433,7 +437,8 @@ void NotificationManager::removeNotifications(const QString &accountPath, const 
 void NotificationManager::removeConversationNotifications(const CommHistory::Recipient &recipient,
                                                           CommHistory::Group::ChatType chatType)
 {
-    auto eraseFrom = std::find_if(m_notifications.begin(), m_notifications.end(), [&](PersonalNotification *notification) {
+    auto eraseFrom = std::find_if(m_notifications.begin(), m_notifications.end(),
+                                  [&](PersonalNotification *notification) {
             return notification->collection() == PersonalNotification::Messaging
                     && notification->chatType() == chatType
                     && (chatType == CommHistory::Group::ChatTypeP2P
@@ -447,7 +452,8 @@ void NotificationManager::removeConversationNotifications(const CommHistory::Rec
 void NotificationManager::slotObservedConversationsChanged(const QList<CommHistoryService::Conversation> &conversations)
 {
     foreach (const CommHistoryService::Conversation &conversation, conversations) {
-        removeConversationNotifications(conversation.first, static_cast<CommHistory::Group::ChatType>(conversation.second));
+        removeConversationNotifications(conversation.first,
+                                        static_cast<CommHistory::Group::ChatType>(conversation.second));
     }
 }
 
@@ -459,7 +465,8 @@ void NotificationManager::slotInboxObservedChanged()
     bool observed = CommHistoryService::instance()->inboxObserved();
     if (observed) {
         QList<int> removeTypes;
-        removeTypes << CommHistory::Event::IMEvent << CommHistory::Event::SMSEvent << CommHistory::Event::MMSEvent << VOICEMAIL_SMS_EVENT_TYPE;
+        removeTypes << CommHistory::Event::IMEvent << CommHistory::Event::SMSEvent
+                    << CommHistory::Event::MMSEvent << VOICEMAIL_SMS_EVENT_TYPE;
 
         if (!isFilteredInbox()) {
             // remove sms, mms and im notifications
@@ -467,7 +474,8 @@ void NotificationManager::slotInboxObservedChanged()
         } else {
             // Filtering is in use, remove only notifications of that account whose threads are visible in inbox:
             QString filteredAccountPath = filteredInboxAccountPath();
-            qCDebug(lcCommhistoryd) << Q_FUNC_INFO << "Removing only notifications belonging to account " << filteredAccountPath;
+            qCDebug(lcCommhistoryd) << Q_FUNC_INFO
+                                    << "Removing only notifications belonging to account " << filteredAccountPath;
             if (!filteredAccountPath.isEmpty())
                 removeNotifications(filteredAccountPath, removeTypes);
         }
@@ -495,7 +503,8 @@ void NotificationManager::removeNotificationTypes(const QList<int> &types)
 {
     qCDebug(lcCommhistoryd) << Q_FUNC_INFO << types;
 
-    auto eraseFrom = std::find_if(m_notifications.begin(), m_notifications.end(), [&](PersonalNotification *notification) {
+    auto eraseFrom = std::find_if(m_notifications.begin(), m_notifications.end(),
+                                  [&](PersonalNotification *notification) {
         return types.contains(notification->eventType());
     });
 
@@ -505,7 +514,8 @@ void NotificationManager::removeNotificationTypes(const QList<int> &types)
 void NotificationManager::addNotification(PersonalNotification *notification)
 {
     if (!m_notifications.contains(notification)) {
-        connect(notification, &PersonalNotification::hasPendingEventsChanged, this, [notification](bool hasEvents) {
+        connect(notification, &PersonalNotification::hasPendingEventsChanged,
+                this, [notification](bool hasEvents) {
             if (hasEvents) {
                 notification->publishNotification();
             }
@@ -527,8 +537,7 @@ int NotificationManager::pendingEventCount()
 QString NotificationManager::notificationText(const CommHistory::Event& event, const QString &details)
 {
     QString text;
-    switch(event.type())
-    {
+    switch(event.type()) {
         case CommHistory::Event::IMEvent:
         case CommHistory::Event::SMSEvent:
         {
@@ -595,7 +604,8 @@ QString NotificationManager::notificationText(const CommHistory::Event& event, c
     return text;
 }
 
-static QVariant dbusAction(const QString &name, const QString &displayName, const QString &service, const QString &path, const QString &iface,
+static QVariant dbusAction(const QString &name, const QString &displayName, const QString &service,
+                           const QString &path, const QString &iface,
                            const QString &method, const QVariantList &arguments = QVariantList())
 {
     return Notification::remoteAction(name, displayName, service, path, iface, method, arguments);
@@ -607,7 +617,6 @@ void NotificationManager::setNotificationProperties(Notification *notification, 
 
     switch (pn->collection()) {
         case PersonalNotification::Messaging:
-
             if (pn->eventType() != VOICEMAIL_SMS_EVENT_TYPE && grouped) {
                 // Default action: show the inbox
                 remoteActions.append(dbusAction("default",
@@ -635,15 +644,17 @@ void NotificationManager::setNotificationProperties(Notification *notification, 
 
                 if (pn->eventType() == CommHistory::Event::IMEvent || pn->hasPhoneNumber()) {
                     // Named action: "Reply"
-                    remoteActions.append(dbusAction(QString(),
-                                                    txt_qtn_msg_notification_reply,
-                                                    MESSAGING_SERVICE_NAME,
-                                                    OBJECT_PATH,
-                                                    MESSAGING_INTERFACE,
-                                                    START_CONVERSATION_METHOD,
-                                                    QVariantList() << pn->account()
-                                                                   << pn->targetId()
-                                                                   << true));
+                    QVariantMap action
+                            = dbusAction(QString(),
+                                         txt_qtn_msg_notification_reply,
+                                         MESSAGING_SERVICE_NAME,
+                                         OBJECT_PATH,
+                                         MESSAGING_INTERFACE,
+                                         SEND_MESSAGE_METHOD,
+                                         QVariantList() << pn->account() << pn->targetId())
+                            .toMap();
+                    action.insert(QLatin1String("type"), QLatin1String("input"));
+                    remoteActions.append(action);
                 }
             }
 
@@ -665,7 +676,6 @@ void NotificationManager::setNotificationProperties(Notification *notification, 
             break;
 
         case PersonalNotification::Voice:
-
             // Missed calls.
             // Default action: show Call History
             remoteActions.append(dbusAction("default",
@@ -706,7 +716,6 @@ void NotificationManager::setNotificationProperties(Notification *notification, 
             break;
 
         case PersonalNotification::Voicemail:
-
             // Default action: show voicemail
             remoteActions.append(dbusAction("default",
                                             QString(),
@@ -732,8 +741,8 @@ void NotificationManager::slotContactResolveFinished()
 
     // All events are now resolved
     foreach (PersonalNotification *notification, m_unresolvedNotifications) {
-        qCDebug(lcCommhistoryd) << "Resolved contact for notification" << notification->account() << notification->remoteUid() << notification->contactId();
-        notification->updateRecipientData();
+        qCDebug(lcCommhistoryd) << "Resolved contact for notification" << notification->account()
+                                << notification->remoteUid() << notification->contactId();
         addNotification(notification);
     }
 
@@ -747,7 +756,8 @@ void NotificationManager::slotContactChanged(const RecipientList &recipients)
     // Check all existing notifications and update if necessary
     foreach (PersonalNotification *notification, m_notifications) {
         if (recipients.contains(notification->recipient())) {
-            qCDebug(lcCommhistoryd) << "Contact changed for notification" << notification->account() << notification->remoteUid() << notification->contactId();
+            qCDebug(lcCommhistoryd) << "Contact changed for notification" << notification->account()
+                                    << notification->remoteUid() << notification->contactId();
             notification->updateRecipientData();
         }
     }
@@ -760,7 +770,8 @@ void NotificationManager::slotContactInfoChanged(const RecipientList &recipients
     // Check all existing notifications and update if necessary
     foreach (PersonalNotification *notification, m_notifications) {
         if (recipients.contains(notification->recipient())) {
-            qCDebug(lcCommhistoryd) << "Contact info changed for notification" << notification->account() << notification->remoteUid() << notification->contactId();
+            qCDebug(lcCommhistoryd) << "Contact info changed for notification" << notification->account()
+                                    << notification->remoteUid() << notification->contactId();
             notification->updateRecipientData();
         }
     }
@@ -909,7 +920,7 @@ void NotificationManager::slotVoicemailWaitingChanged()
             path = VOICECALL_OBJECT_PATH;
             iface = VOICECALL_INTERFACE;
             method = VOICECALL_DIAL_METHOD;
-            args.append(QVariant(QVariantList() << QString(QStringLiteral("tel://")) + voicemailNumber));
+            args.append(voicemailNumber);
         } else {
             service = CALL_HISTORY_SERVICE_NAME;
             path = CALL_HISTORY_OBJECT_PATH;
@@ -918,12 +929,14 @@ void NotificationManager::slotVoicemailWaitingChanged()
             args.append(CALL_HISTORY_PARAMETER);
         }
 
-        voicemailNotification.setRemoteActions(QVariantList() << dbusAction("default", QString(), service, path, iface, method, args)
-                                                              << dbusAction("app", QString(), service, path, iface, method, args));
+        voicemailNotification.setRemoteActions(QVariantList()
+                                               << dbusAction("default", QString(), service, path, iface, method, args)
+                                               << dbusAction("app", QString(), service, path, iface, method, args));
 
         voicemailNotification.setReplacesId(currentId);
         voicemailNotification.publish();
-        qCDebug(lcCommhistoryd) << (currentId ? "Updated" : "Created") << "voicemail waiting notification:" << voicemailNotification.replacesId();
+        qCDebug(lcCommhistoryd) << (currentId ? "Updated" : "Created")
+                                << "voicemail waiting notification:" << voicemailNotification.replacesId();
     }
 }
 
@@ -955,5 +968,15 @@ void NotificationManager::slotValidChanged(bool valid)
     QOfonoMessageWaiting *mw = (QOfonoMessageWaiting*)sender();
     if (mw->isValid()) {
         slotVoicemailWaitingChanged();
+    }
+}
+
+void NotificationManager::slotEventsAdded(const QList<Event> &events)
+{
+    qCDebug(lcCommhistoryd) << "NotificationManager::slotEventsAdded received new events: " << events.count();
+    for (const Event &event : events) {
+        if (event.incomingStatus() == CommHistory::Event::NotAnswered) {
+            showNotification(event);
+        }
     }
 }

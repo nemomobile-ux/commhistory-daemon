@@ -10,4 +10,4 @@ do
     fi
     shift
 done
-moc $ARGS
+/usr/libexec/qt6/moc $ARGS

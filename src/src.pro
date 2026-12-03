@@ -21,7 +21,6 @@
 ###############################################################################
 
 include( ../common-project-config.pri )
-include( ../common-vars.pri )
 
 # -----------------------------------------------------------------------------
 # target setup
@@ -34,17 +33,17 @@ TARGET = commhistoryd
 QT += dbus contacts versit
 QT -= gui
 
-PKGCONFIG += ngf-qt5 mce nemonotifications-qt5
-PKGCONFIG += TelepathyQt5 commhistory-qt5 mlite5 mlocale5
-PKGCONFIG += qofono-qt5 qofonoext contactcache-qt5 qtcontacts-sqlite-qt5-extensions
+PKGCONFIG += ngf-qt$${QT_MAJOR_VERSION} mce nemonotifications-qt$${QT_MAJOR_VERSION}
+PKGCONFIG += TelepathyQt$${QT_MAJOR_VERSION} commhistory-qt$${QT_MAJOR_VERSION} mlite$${QT_MAJOR_VERSION} mlocale$${QT_MAJOR_VERSION}
+PKGCONFIG += qofono-qt$${QT_MAJOR_VERSION} qofonoext-qt6
 # clock_gettime
 LIBS += -lrt
 
-packagesExist(qt5-boostable) {
+packagesExist(qt$${QT_MAJOR_VERSION}-boostable) {
     DEFINES += HAS_BOOSTER
-    PKGCONFIG += qt5-boostable
+    PKGCONFIG += qt$${QT_MAJOR_VERSION}-boostable
 } else {
-    warning("qt5-boostable not available; startup times will be slower")
+    warning("qt$${QT_MAJOR_VERSION}-boostable not available; startup times will be slower")
 }
 
 # -----------------------------------------------------------------------------
@@ -53,7 +52,6 @@ packagesExist(qt5-boostable) {
 HEADERS += logger.h \
            channellistener.h \
            textchannellistener.h \
-           streamchannellistener.h \
            loggerclientobserver.h \
            notificationmanager.h \
            serialisable.h \
@@ -63,13 +61,10 @@ HEADERS += logger.h \
            locstrings.h \
            messagereviver.h \
            connectionutils.h \
-           contactauthorizationlistener.h \
-           contactauthorizer.h \
            constants.h \
            accountoperationsobserver.h \
            accountpresenceifadaptor.h \
            accountpresenceservice.h \
-           lastdialedcache.h \
            debug.h \
            fscleanup.h \
            mmshandler.h \
@@ -81,7 +76,6 @@ SOURCES += main.cpp \
            logger.cpp \
            channellistener.cpp \
            textchannellistener.cpp \
-           streamchannellistener.cpp \
            loggerclientobserver.cpp \
            notificationmanager.cpp \
            serialisable.cpp \
@@ -90,12 +84,9 @@ SOURCES += main.cpp \
            commhistoryservice.cpp \
            messagereviver.cpp \
            connectionutils.cpp \
-           contactauthorizationlistener.cpp \
-           contactauthorizer.cpp \
            accountoperationsobserver.cpp \
            accountpresenceifadaptor.cpp \
            accountpresenceservice.cpp \
-           lastdialedcache.cpp \
            fscleanup.cpp \
            mmshandler.cpp \
            mmspart.cpp \
