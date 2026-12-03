@@ -55,7 +55,8 @@ QLoggingCategory::CategoryFilter defaultCategoryFilter;
 
 void categoryFilter(QLoggingCategory *category)
 {
-    defaultCategoryFilter(category);
+    if (defaultCategoryFilter)
+        defaultCategoryFilter(category);
 
     if (QString(category->categoryName()).startsWith("commhistoryd") && toggleDebug) {
         category->setEnabled(QtDebugMsg, true);
