@@ -1,9 +1,9 @@
 Name:       commhistory-daemon
 Summary:    Communications event history database daemon
-Version:    0.8
+Version:    0.9.0
 Release:    1
 License:    LGPLv2
-URL:        https://git.sailfishos.org/mer-core/commhistory-daemon
+URL:        https://github.com/sailfishos/commhistory-daemon
 Source0:    %{name}-%{version}.tar.bz2
 Source1:    %{name}.privileges
 BuildRequires:  pkgconfig(Qt5Core)
@@ -11,9 +11,7 @@ BuildRequires:  pkgconfig(Qt5DBus)
 BuildRequires:  pkgconfig(Qt5Contacts)
 BuildRequires:  pkgconfig(Qt5Versit)
 BuildRequires:  pkgconfig(Qt5Test)
-BuildRequires:  pkgconfig(commhistory-qt5) >= 1.10.2
-BuildRequires:  pkgconfig(contactcache-qt5)
-BuildRequires:  pkgconfig(qtcontacts-sqlite-qt5-extensions)
+BuildRequires:  pkgconfig(commhistory-qt5) >= 1.12.6
 BuildRequires:  pkgconfig(TelepathyQt5) >= 0.9.8
 BuildRequires:  pkgconfig(mlite5)
 BuildRequires:  pkgconfig(mlocale5)
@@ -25,8 +23,8 @@ BuildRequires:  qt5-qttools
 BuildRequires:  qt5-qttools-linguist
 BuildRequires:  libqofono-qt5-devel >= 0.89
 BuildRequires:  libqofonoext-devel
+BuildRequires:  pkgconfig(systemd)
 BuildRequires:  python3-base
-BuildRequires:  systemd
 Requires:  libcommhistory-qt5 >= 1.9.33
 Requires:  libqofono-qt5 >= 0.66
 Requires:  mapplauncherd-qt5
@@ -56,12 +54,10 @@ Daemon for logging communications (IM, SMS and call) in history database.
 %setup -q -n %{name}-%{version}
 
 %build
-unset LD_AS_NEEDED
 %qmake5
-make %{?_smp_mflags}
+%make_build
 
 %install
-rm -rf %{buildroot}
 %qmake5_install
 
 mkdir -p %{buildroot}%{_userunitdir}/user-session.target.wants
@@ -71,7 +67,6 @@ mkdir -p %{buildroot}%{_datadir}/mapplauncherd/privileges.d
 install -m 644 -p %{SOURCE1} %{buildroot}%{_datadir}/mapplauncherd/privileges.d
 
 %files
-%defattr(-,root,root,-)
 %license LICENSE
 %{_bindir}/commhistoryd
 %{_userunitdir}/commhistoryd.service
@@ -83,10 +78,8 @@ install -m 644 -p %{SOURCE1} %{buildroot}%{_datadir}/mapplauncherd/privileges.d
 %{_datadir}/mapplauncherd/privileges.d/*
 
 %files tests
-%defattr(-,root,root,-)
 /opt/tests/%{name}
 
 %files ts-devel
-%defattr(-,root,root,-)
 %{_datadir}/translations/source/*.ts
 

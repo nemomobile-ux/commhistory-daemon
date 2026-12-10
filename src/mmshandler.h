@@ -26,6 +26,7 @@
 #include <QHash>
 #include <QMultiMap>
 #include <CommHistory/event.h>
+#include <CommHistory/group.h>
 #include <qofonomanager.h>
 #include <qofonoextmodemmanager.h>
 #include "messagehandlerbase.h"

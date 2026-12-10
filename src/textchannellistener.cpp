@@ -418,17 +418,12 @@ int TextChannelListener::groupId()
             }
 
             if (!m_GroupModel->addGroup(group)) {
-
                 qCritical() << Q_FUNC_INFO << "error adding group";
-            }
-            else {
-
+            } else {
                 m_Group = group;
                 qCDebug(lcCommhistoryd) << Q_FUNC_INFO << "added new group:" << m_Group.id();
             }
-        }
-        else {
-
+        } else {
             qWarning() << "Group id is requested in invalid state";
         }
     }
@@ -594,8 +589,6 @@ void TextChannelListener::handleMessages()
     QHash<int, QMultiHash<int, QString> > modifyTokens;
     bool hasReplaceMessage = false;
 
-    NotificationManager* nManager = NotificationManager::instance();
-
     Tp::TextChannelPtr textChannel = Tp::TextChannelPtr::dynamicCast(m_Channel);
     if (!textChannel) {
         qCritical() << "TextChannelListener has non text channel";
@@ -607,9 +600,11 @@ void TextChannelListener::handleMessages()
         uint id = pendingId(me);
         if (!m_pendingMessageIds.contains(m_Channel->objectPath(), id)) {
             m_messageQueue << me;
-            m_pendingMessageIds.insertMulti(m_Channel->objectPath(), id);
+            m_pendingMessageIds.insert(m_Channel->objectPath(), id);
         }
     }
+
+    NotificationManager* nManager = NotificationManager::instance();
 
     qCDebug(lcCommhistoryd) << __PRETTY_FUNCTION__ << "Number of messages in local message queue: " << m_messageQueue.size();
 
@@ -640,7 +635,7 @@ void TextChannelListener::handleMessages()
                     if (token.isEmpty())
                         token = event.messageToken();
 
-                    modifyTokens[groupId].insertMulti(event.id(), token);
+                    modifyTokens[groupId].insert(event.id(), token);
 
                 } else {
                     qCDebug(lcCommhistoryd) << __PRETTY_FUNCTION__ << "Ignoring recovered message from delivery echo";
@@ -708,7 +703,7 @@ void TextChannelListener::handleMessages()
 
                         modifyEvents[event.groupId()] << originalEvent;
                         modifyMessages[event.groupId()] << message;
-                        modifyTokens[event.groupId()].insertMulti(originalEvent.id(),originalEvent.messageToken());
+                        modifyTokens[event.groupId()].insert(originalEvent.id(),originalEvent.messageToken());
 
                         if (!silent) {
                             nManager->showNotification(originalEvent, targetId(), m_Group.chatType());
@@ -793,7 +788,7 @@ void TextChannelListener::handleMessages()
         if (eventModel().addEvents(addEvents)) {
             processedMessages << addMessages;
             foreach (CommHistory::Event e, addEvents)
-                m_EventTokens.insertMulti(e.id(), e.messageToken());
+                m_EventTokens.insert(e.id(), e.messageToken());
         } else {
             qWarning() << "Adding events failed";
         }
@@ -852,7 +847,7 @@ void TextChannelListener::slotConvModelReady(bool success)
 
         if (conversationModel().addEvent(event)) {
             // Add event token to list to indicate that the event is under committing process.
-            m_EventTokens.insertMulti(event.id(), event.messageToken());
+            m_EventTokens.insert(event.id(), event.messageToken());
         } else  {
             qWarning() << "Adding replace type of event failed!";
         }
@@ -1020,7 +1015,6 @@ TextChannelListener::DeliveryHandlingStatus TextChannelListener::handleDeliveryR
         }
     }
 
-
     if (!messageFound) {
         qWarning() << "[DELIVERY] Failed to fetch event by message token/id";
         return result;
@@ -1072,14 +1066,16 @@ TextChannelListener::DeliveryHandlingStatus TextChannelListener::handleDeliveryR
         break;
     }
     case Tp::DeliveryStatusRead: {
-        event.setStatus(CommHistory::Event::DeliveredStatus); // Message is read by recipient so it defenetelly delivered
+        // Message is read by recipient so it definitely delivered
+        event.setStatus(CommHistory::Event::DeliveredStatus);
         event.setStartTime(deliveryTime);
         event.setReadStatus(CommHistory::Event::ReadStatusRead);
 
         break;
     }
     case Tp::DeliveryStatusDeleted: {
-        event.setStatus(CommHistory::Event::DeliveredStatus); // Message is read by recipient so it defenetelly delivered
+        // Message is read by recipient so it definitely delivered
+        event.setStatus(CommHistory::Event::DeliveredStatus);
         event.setStartTime(deliveryTime);
         event.setReadStatus(CommHistory::Event::ReadStatusDeleted);
 
@@ -1401,16 +1397,13 @@ void TextChannelListener::updateGroupChatName(ChangedChannelProperty changedChan
     qCDebug(lcCommhistoryd) << Q_FUNC_INFO << "New group chat name is" << m_GroupChatName;
 
     if (m_Group.isValid()) {
-
         qCDebug(lcCommhistoryd) << Q_FUNC_INFO << "Current group chat name for this group is" << m_Group.chatName();
 
         if (m_GroupChatName != m_Group.chatName()) {
-
             qCDebug(lcCommhistoryd) << Q_FUNC_INFO << "updating group chat name...";
             m_Group.setChatName(m_GroupChatName);
 
             if (m_GroupModel) {
-
                 // Group is already in the database
                 CommHistory::Group modGroup;
                 modGroup.setId(m_Group.id());
@@ -1447,7 +1440,6 @@ void TextChannelListener::updateGroupChatName(ChangedChannelProperty changedChan
 
                 // if remoteId is empty, then YOU changed the topic
                 if (remoteId.isEmpty()) {
-
                     // if new chat name is empty, then the topic was removed
                     if (m_GroupChatName.isEmpty())
                         messageText = txt_qtn_msg_group_chat_topic_cleared_user;
@@ -1458,7 +1450,6 @@ void TextChannelListener::updateGroupChatName(ChangedChannelProperty changedChan
                 }
                 // otherwise a remote party
                 else {
-
                     if (m_GroupChatName.isEmpty())
                         messageText = txt_qtn_msg_group_chat_topic_cleared(remoteId);
 
@@ -1484,10 +1475,9 @@ void TextChannelListener::sendGroupChatEvent(const QString &message)
     event.setEndTime( QDateTime::currentDateTime() );
     event.setIsRead( true );
 
-    if ( !eventModel().addEvent( event, true ) )
-    {
+    if (!eventModel().addEvent( event, true )) {
         qCDebug(lcCommhistoryd) << "*** Adding group chat event message to data model has been failed.";
-     }
+    }
 }
 
 void TextChannelListener::updateCurrentGroup(int start, int end, const QModelIndex &parent)
@@ -1516,7 +1506,7 @@ void TextChannelListener::updateCurrentGroup(int start, int end, const QModelInd
             } else if (recipients.containsMatch(recipient)) {
                 m_Group = group;
                 qCDebug(lcCommhistoryd) << Q_FUNC_INFO << "found existing group:" << m_Group.id();
-                break;
+                return;
             }
         }
     }
@@ -1574,7 +1564,7 @@ void TextChannelListener::slotSaveFailedEvents()
     qCDebug(lcCommhistoryd) << Q_FUNC_INFO;
     if (eventModel().addEvents(m_failedSaveEvents)) {
         foreach (CommHistory::Event e, m_failedSaveEvents)
-            m_EventTokens.insertMulti(e.id(), e.messageToken());
+            m_EventTokens.insert(e.id(), e.messageToken());
     }
     m_failedSaveEvents.clear();
 }
@@ -1665,15 +1655,6 @@ void TextChannelListener::channelReady()
                        TP_QT_IFACE_CHANNEL_INTERFACE_GROUP)) {
             m_IsGroupChat = true;
             m_GroupHandleType = Tp::HandleTypeNone;
-            m_PersistentId = m_Channel->immutableProperties().value(
-                TELEPATHY_CHANNEL_INTERFACE_PERSISTENT_ID).toString();
-            qCDebug(lcCommhistoryd) << Q_FUNC_INFO << "group chat: HandleTypeNone, PersistentId ="
-                     << m_PersistentId;
-
-            if (m_PersistentId.isEmpty()) {
-                qCritical() << Q_FUNC_INFO << "No persistent id for Tp::HandleTypeNone groupchat";
-                return;
-            }
         }
 
         if (m_Channel->interfaces().contains(TP_QT_IFACE_CHANNEL_INTERFACE_GROUP))
@@ -1848,6 +1829,7 @@ void TextChannelListener::slotRequestPropertyRoomName(Tp::PendingOperation *oper
 
 void TextChannelListener::slotRoomPropertiesChanged(const QVariantMap &changedProperties, const QStringList &invalidatedProperties)
 {
+    Q_UNUSED(invalidatedProperties);
     qCDebug(lcCommhistoryd) << __FUNCTION__;
     processRoomProperties(changedProperties);
 }
@@ -1907,7 +1889,7 @@ void TextChannelListener::slotGroupMembersChanged(
         features << Tp::Contact::FeatureAlias;
 
         Tp::PendingContacts *pc = m_Channel->connection()->contactManager()->upgradeContacts(
-            QList<Tp::ContactPtr>::fromSet(groupMembersAdded), features);
+            QList<Tp::ContactPtr>(groupMembersAdded.begin(), groupMembersAdded.end()), features);
 
         connect(pc,
                 SIGNAL(finished(Tp::PendingOperation *)),

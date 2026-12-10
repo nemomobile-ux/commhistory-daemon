@@ -34,7 +34,7 @@
 #-----------------------------------------------------------------------------
 TARGET = ut_notificationmanager
 
-PKGCONFIG += mlocale5 TelepathyQt5 ngf-qt5 nemonotifications-qt5
+PKGCONFIG += mlocale$${QT_MAJOR_VERSION} TelepathyQt$${QT_MAJOR_VERSION} ngf-qt$${QT_MAJOR_VERSION} nemonotifications-qt$${QT_MAJOR_VERSION}
 
 TEST_SOURCES += $$COMMHISTORYDSRCDIR/notificationmanager.cpp \
                 $$COMMHISTORYDSRCDIR/personalnotification.cpp \

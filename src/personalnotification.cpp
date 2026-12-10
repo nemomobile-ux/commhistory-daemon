@@ -36,28 +36,70 @@ using namespace CommHistory;
 // events
 struct EventTypes {
     int type;
-    const char* event;
+    QLatin1String event;
+    QLatin1String icon;
+
+    bool both;
 };
 
 static const EventTypes _eventTypes[] =
 {
-    {CommHistory::Event::IMEvent,       "x-nemo.messaging.im"},
-    {CommHistory::Event::SMSEvent,      "x-nemo.messaging.sms"},
-    {CommHistory::Event::MMSEvent,      "x-nemo.messaging.mms"},
-    {CommHistory::Event::CallEvent,     "x-nemo.call.missed"},
-    {CommHistory::Event::VoicemailEvent,"x-nemo.messaging.voicemail"},
-    {VOICEMAIL_SMS_EVENT_TYPE,          "x-nemo.messaging.voicemail-SMS"}
+    {
+        CommHistory::Event::IMEvent,
+        QLatin1String("chat"),
+        QLatin1String("icon-lock-sms"),
+        true
+    },
+    {
+        CommHistory::Event::SMSEvent,
+        QLatin1String("sms"),
+        QLatin1String("icon-lock-sms"),
+        true
+    },
+    {
+        CommHistory::Event::MMSEvent,
+        QLatin1String("sms"),
+        QLatin1String("icon-lock-sms"),
+        true
+    },
+    {
+        CommHistory::Event::CallEvent,
+        QLatin1String("call"),
+        QLatin1String("icon-lock-missed-call"),
+        false
+    },
+    {
+        CommHistory::Event::VoicemailEvent,
+        QLatin1String("sms"),
+        QLatin1String("icon-lock-voicemail"),
+        true
+    },
+    {
+        VOICEMAIL_SMS_EVENT_TYPE,
+        QLatin1String("sms"),
+        QLatin1String("icon-lock-sms"),
+        true
+    }
 };
 
 static const int _eventTypesCount = sizeof(_eventTypes) / sizeof(EventTypes);
 
-static QString groupType(int eventType)
+static void applyTypes(Notification *notification, int eventType, bool restore)
 {
     for (int i = 0; i < _eventTypesCount; i++) {
-        if (_eventTypes[i].type == eventType)
-            return QLatin1String(_eventTypes[i].event);
+        if (_eventTypes[i].type == eventType) {
+            QString feedbackType;
+            if (!_eventTypes[i].both || restore) {
+                feedbackType = QStringLiteral("%1_exists").arg(_eventTypes[i].event);
+            } else {
+                feedbackType = QStringLiteral("%1,%1_exists").arg(_eventTypes[i].event);
+            }
+            notification->setHintValue("x-nemo-feedback", feedbackType);
+            notification->setAppIcon(_eventTypes[i].icon);
+
+            return;
+        }
     }
-    return QString();
 }
 
 static QString groupName(PersonalNotification::EventCollection collection)
@@ -77,28 +119,29 @@ static QString groupName(PersonalNotification::EventCollection collection)
 }
 
 
-PersonalNotification::PersonalNotification(QObject* parent) : QObject(parent),
-    m_eventType(CommHistory::Event::UnknownType),
-    m_chatType(CommHistory::Group::ChatTypeP2P),
-    m_hasPendingEvents(false),
-    m_notification(0)
+PersonalNotification::PersonalNotification(QObject* parent)
+    : QObject(parent)
+    , m_eventType(CommHistory::Event::UnknownType)
+    , m_chatType(CommHistory::Group::ChatTypeP2P)
+    , m_hasPendingEvents(false)
+    , m_notification(0)
 {
 }
 
-PersonalNotification::PersonalNotification(const QString& remoteUid,
-                                           const QString& account,
+PersonalNotification::PersonalNotification(const QString &remoteUid,
+                                           const QString &account,
                                            CommHistory::Event::EventType eventType,
-                                           const QString& channelTargetId,
+                                           const QString &channelTargetId,
                                            CommHistory::Group::ChatType chatType,
                                            uint contactId,
-                                           const QString& lastNotification,
-                                          QObject* parent) :
-    QObject(parent), m_remoteUid(remoteUid), m_account(account),
-    m_eventType(eventType), m_targetId(channelTargetId), m_chatType(chatType),
-    m_notificationText(lastNotification),
-    m_hasPendingEvents(true),
-    m_notification(0),
-    m_recipient(account, remoteUid)
+                                           const QString &lastNotification,
+                                           QObject *parent)
+    : QObject(parent), m_remoteUid(remoteUid), m_account(account)
+    , m_eventType(eventType), m_targetId(channelTargetId), m_chatType(chatType)
+    , m_notificationText(lastNotification)
+    , m_hasPendingEvents(true)
+    , m_notification(0)
+    , m_recipient(account, remoteUid)
 {
 }
 
@@ -111,7 +154,7 @@ bool PersonalNotification::restore(Notification *n)
 {
     if (m_notification && m_notification != n) {
         delete m_notification;
-        m_notification = 0;
+        m_notification = nullptr;
     }
 
     // Support old style binary data, but use base64 normally
@@ -128,6 +171,8 @@ bool PersonalNotification::restore(Notification *n)
     if (stream.status())
         return false;
 
+    // we don't want pending changes from above deserialization of an existing notification
+    setHasPendingEvents(false);
     m_notification = n;
     m_recipient = Recipient(account(), remoteUid());
     connect(m_notification, SIGNAL(closed(uint)), SLOT(onClosed(uint)));
@@ -148,6 +193,7 @@ QByteArray PersonalNotification::serialized() const
 void PersonalNotification::publishNotification()
 {
     QString name;
+    bool restoring = true;
 
     // voicemail notifications shouldn't have contact name
     if (m_eventType != CommHistory::Event::VoicemailEvent)
@@ -158,14 +204,18 @@ void PersonalNotification::publishNotification()
         connect(m_notification, SIGNAL(closed(uint)), SLOT(onClosed(uint)));
 
         m_notification->setTimestamp(QDateTime::currentDateTimeUtc());
+        restoring = false;
     }
 
+    applyTypes(m_notification, m_eventType, restoring);
+
     m_notification->setAppName(groupName(collection()));
-    m_notification->setCategory(groupType(m_eventType));
     m_notification->setHintValue("x-commhistoryd-data", serialized().toBase64());
     m_notification->setSummary(name);
     m_notification->setBody(notificationText());
     m_notification->setIcon(m_recipient.contactAvatarUrl().toString());
+    m_notification->setHintValue("x-nemo-display-on", true);
+    m_notification->setHintValue("x-nemo-priority", 120);
 
     NotificationManager::instance()->setNotificationProperties(m_notification, this, false);
 
@@ -178,7 +228,8 @@ void PersonalNotification::publishNotification()
 
     setHasPendingEvents(false);
 
-    qCDebug(lcCommhistoryd) << m_notification->replacesId() << m_notification->category() << m_notification->summary() << m_notification->body();
+    qCDebug(lcCommhistoryd) << m_notification->replacesId() << m_notification->category()
+                            << m_notification->summary() << m_notification->body();
 }
 
 void PersonalNotification::removeNotification()
@@ -204,8 +255,9 @@ QString PersonalNotification::notificationName() const
     } else if (CommHistory::localUidComparesPhoneNumbers(account())) {
         ML10N::MLocale locale;
         return locale.toLocalizedNumbers(remoteUid());
-    } else
+    } else {
         return remoteUid();
+    }
 }
 
 PersonalNotification::EventCollection PersonalNotification::collection() const
@@ -256,7 +308,6 @@ uint PersonalNotification::contactId() const
 {
     return m_recipient.contactId();
 }
-
 
 QString PersonalNotification::notificationText() const
 {

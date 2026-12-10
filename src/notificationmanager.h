@@ -43,6 +43,7 @@
 #include <CommHistory/ContactListener>
 #include <CommHistory/ContactResolver>
 #include <CommHistory/Recipient>
+#include <CommHistory/updateslistener.h>
 
 // our includes
 #include "commhistoryservice.h"
@@ -135,6 +136,7 @@ private Q_SLOTS:
     void slotModemRemoved(QString path);
     void slotModemsChanged(QStringList modems);
     void slotValidChanged(bool valid);
+    void slotEventsAdded(const QList<CommHistory::Event> &events);
 
 private:
     NotificationManager( QObject* parent = 0);
@@ -155,7 +157,7 @@ private:
     bool isFilteredInbox();
     QString filteredInboxAccountPath();
     bool updateEditedEvent(const CommHistory::Event &event, const QString &text);
-    void addModem(QString path);
+    void addModem(const QString &path);
 
     QString notificationText(const CommHistory::Event &event, const QString &details);
 
@@ -172,6 +174,8 @@ private:
 
     Ngf::Client *m_ngfClient;
     quint32 m_ngfEvent;
+
+    CommHistory::UpdatesListener *m_eventListener;
 
     QSharedPointer<QOfonoManager> ofonoManager;
     QHash<QString,QOfonoMessageWaiting*> interfaces;

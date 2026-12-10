@@ -36,9 +36,7 @@
 #include "accountpresenceservice.h"
 #include "accountpresenceifadaptor.h"
 #include "messagereviver.h"
-#include "contactauthorizationlistener.h"
 #include "connectionutils.h"
-#include "lastdialedcache.h"
 #include "accountoperationsobserver.h"
 #include "fscleanup.h"
 #include "mmshandler.h"
@@ -57,7 +55,8 @@ QLoggingCategory::CategoryFilter defaultCategoryFilter;
 
 void categoryFilter(QLoggingCategory *category)
 {
-    defaultCategoryFilter(category);
+    if (defaultCategoryFilter)
+        defaultCategoryFilter(category);
 
     if (QString(category->categoryName()).startsWith("commhistoryd") && toggleDebug) {
         category->setEnabled(QtDebugMsg, true);
@@ -111,9 +110,13 @@ Q_DECL_EXPORT int main(int argc, char **argv)
     setupSigtermHandler();
 
     QScopedPointer<QTranslator> engineeringEnglish(new QTranslator);
-    engineeringEnglish->load("commhistoryd_eng_en", "/usr/share/translations");
+    if(!engineeringEnglish->load("commhistoryd_eng_en", "/usr/share/translations")) {
+        qWarning() << "Cant load translations";
+    }
     QScopedPointer<QTranslator> translator(new QTranslator);
-    translator->load(QLocale(), "commhistoryd", "-", "/usr/share/translations");
+    if(!translator->load(QLocale(), "commhistoryd", "-", "/usr/share/translations")) {
+        qWarning() << "Cant load translations";
+    }
 
     app.installTranslator(engineeringEnglish.data());
     app.installTranslator(translator.data());
@@ -127,9 +130,6 @@ Q_DECL_EXPORT int main(int argc, char **argv)
     qCDebug(lcCommhistoryd) << "CommHistoryService created";
 
     ConnectionUtils *utils = new ConnectionUtils(&app);
-
-    // ContactAuthorizationListener needs to be updated with nemo-notifications and new UI handling
-    //new ContactAuthorizationListener(utils, chService);
 
     AccountPresenceService *apService = new AccountPresenceService(utils->accountManager(), &app);
     if (!apService->isRegistered()) {
@@ -153,9 +153,6 @@ Q_DECL_EXPORT int main(int argc, char **argv)
 
     NotificationManager::instance();
     qCDebug(lcCommhistoryd) << "NotificationManager created";
-
-    new LastDialedCache(&app);
-    qCDebug(lcCommhistoryd) << "LastDialedCache created";
 
     // Init account operations observer to monitor account removals and to react to them.
     new AccountOperationsObserver(utils->accountManager(), &app);
