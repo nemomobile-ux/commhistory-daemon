@@ -3,6 +3,7 @@ Description=Communication history daemon
 # lipstick.service needed for org.freedesktop.Notifications
 After=pre-user-session.target lipstick.service
 Requires=dbus.socket
+ConditionUser=!@system
 
 [Service]
 ExecStart=/usr/bin/commhistoryd
