@@ -188,4 +188,23 @@ void Ut_NotificationManager::groupNotifications()
     QCOMPARE(notification6->notificationText(), txt_qtn_call_missed(3));
 }
 
+void Ut_NotificationManager::missedCallsWhileResolving()
+{
+    // A second missed call from the same number arrives before the contact of the first one is resolved
+    CommHistory::Event event = createEvent(CommHistory::Event::CallEvent, "34567890", RING_ACCOUNT_PATH "account0");
+    nm->showNotification(event, "34567890");
+    QCOMPARE(nm->pendingEventCount(), 1);
+
+    event = createEvent(CommHistory::Event::CallEvent, "34567890", RING_ACCOUNT_PATH "account0");
+    nm->showNotification(event, "34567890");
+    QCOMPARE(nm->pendingEventCount(), 1);
+    QTRY_COMPARE(nm->pendingEventCount(), 0);
+
+    PersonalNotification *notification = getNotification(event);
+    QVERIFY(notification != 0);
+    QCOMPARE(notification->notificationText(), txt_qtn_call_missed(2));
+    QVERIFY(notification->notification() != 0);
+    QCOMPARE(notification->notification()->itemCount(), 2);
+}
+
 QTEST_MAIN(Ut_NotificationManager)
