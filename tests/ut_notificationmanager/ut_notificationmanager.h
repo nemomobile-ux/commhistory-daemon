@@ -50,6 +50,7 @@ private Q_SLOTS:
 private Q_SLOTS:
     void testShowNotification();
     void groupNotifications();
+    void missedCallsWhileResolving();
 
 private:
     NotificationManager* nm;

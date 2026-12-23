@@ -109,6 +109,7 @@ public:
     QString smsReplaceNumber() const;
     QDateTime timestamp() const;
     bool hidden() const;
+    int itemCount() const;
 
     bool hasPhoneNumber() const;
 
@@ -123,6 +124,7 @@ public:
     void setEventToken(const QString& eventToken);
     void setSmsReplaceNumber(const QString& number);
     void setHidden(bool hide = true);
+    void setItemCount(int count);
 
     const CommHistory::Recipient &recipient() const;
 
@@ -148,6 +150,7 @@ private:
     QString m_smsReplaceNumber;
     bool m_hidden;
     bool m_restored;
+    int m_itemCount;
 
     Notification *m_notification;
     CommHistory::Recipient m_recipient;

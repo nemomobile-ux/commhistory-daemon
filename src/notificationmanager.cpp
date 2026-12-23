@@ -228,14 +228,15 @@ static void amendCallNotification(
         PersonalNotification *personal, const CommHistory::Event& event, const QString &text)
 {
     personal->setEventToken(event.messageToken());
+    personal->setItemCount(qMax(1, personal->itemCount()) + 1);
 
-    Notification *notification = personal->notification();
-
-    notification->setItemCount(qMax(1, notification->itemCount()) + 1);
-    notification->setTimestamp(QDateTime::currentDateTime());
+    // A notification waiting for its contact is not published yet
+    if (Notification *notification = personal->notification()) {
+        notification->setTimestamp(QDateTime::currentDateTime());
+    }
 
     if (event.type() == CommHistory::Event::CallEvent) {
-        personal->setNotificationText(txt_qtn_call_missed(notification->itemCount()));
+        personal->setNotificationText(txt_qtn_call_missed(personal->itemCount()));
     } else {
         personal->setNotificationText(text);
     }

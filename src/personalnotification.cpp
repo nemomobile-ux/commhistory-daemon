@@ -124,6 +124,7 @@ PersonalNotification::PersonalNotification(QObject* parent)
     , m_eventType(CommHistory::Event::UnknownType)
     , m_chatType(CommHistory::Group::ChatTypeP2P)
     , m_hasPendingEvents(false)
+    , m_itemCount(0)
     , m_notification(0)
 {
 }
@@ -140,6 +141,7 @@ PersonalNotification::PersonalNotification(const QString &remoteUid,
     , m_eventType(eventType), m_targetId(channelTargetId), m_chatType(chatType)
     , m_notificationText(lastNotification)
     , m_hasPendingEvents(true)
+    , m_itemCount(0)
     , m_notification(0)
     , m_recipient(account, remoteUid)
 {
@@ -204,6 +206,9 @@ void PersonalNotification::publishNotification()
         connect(m_notification, SIGNAL(closed(uint)), SLOT(onClosed(uint)));
 
         m_notification->setTimestamp(QDateTime::currentDateTimeUtc());
+        if (m_itemCount > 0) {
+            m_notification->setItemCount(m_itemCount);
+        }
         restoring = false;
     }
 
@@ -348,6 +353,11 @@ bool PersonalNotification::hidden() const
     return false;
 }
 
+int PersonalNotification::itemCount() const
+{
+    return m_notification ? m_notification->itemCount() : m_itemCount;
+}
+
 bool PersonalNotification::hasPhoneNumber() const
 {
     switch (m_eventType) {
@@ -444,6 +454,14 @@ void PersonalNotification::setSmsReplaceNumber(const QString &number)
 void PersonalNotification::setHidden(bool)
 {
     // Deprecated but still needed for serialization compatibilty.
+}
+
+void PersonalNotification::setItemCount(int count)
+{
+    m_itemCount = count;
+    if (m_notification) {
+        m_notification->setItemCount(count);
+    }
 }
 
 const Recipient &PersonalNotification::recipient() const
