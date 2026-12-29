@@ -58,6 +58,13 @@ LUPDATE_CMD = lupdate6 \
               $${TS_FILENAME} \
               -qm $${QM_FILENAME}
 
+# translations: CATALOGNAME-LANGUAGE.ts, loaded by QTranslator::load(QLocale(), ...) in main.cpp
+TRANSLATED_TS = $$files($${_PRO_FILE_PWD_}/$${CATALOGNAME}-*.ts)
+for(ts, TRANSLATED_TS) {
+    LUPDATE_CMD += && lrelease6 -idbased $$ts -qm $$replace(ts, \\.ts$, .qm)
+    TRANSLATED_QM += $$replace(ts, \\.ts$, .qm)
+}
+
 # extra target for generating the .qm file
 lupdate.target       = .lupdate
 lupdate.commands     = $$LUPDATE_CMD
@@ -73,11 +80,11 @@ INSTALLS      += tsfile
 
 # installation target for the .qm file
 qmfile.CONFIG  += no_check_exist no_link
-qmfile.files    = $${QM_FILENAME}
+qmfile.files    = $${QM_FILENAME} $${TRANSLATED_QM}
 qmfile.path     = $${QM_INSTALL_PATH}
 qmfile.target   = qmfile
 INSTALLS       += qmfile
 
-QMAKE_CLEAN += $${TS_FILENAME} $${QM_FILENAME}
+QMAKE_CLEAN += $${TS_FILENAME} $${QM_FILENAME} $${TRANSLATED_QM}
 
 # End of File

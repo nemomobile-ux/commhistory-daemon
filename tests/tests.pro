@@ -25,7 +25,8 @@ PROJECT_NAME = commhistory-daemon
 TEMPLATE = subdirs
 SUBDIRS = ut_notificationmanager \
           ut_textchannellistener \
-          ut_messagereviver
+          ut_messagereviver \
+          ut_translations
 
 # make sure the destination path exists
 !system( mkdir -p $${OUT_PWD}/bin ) : \
