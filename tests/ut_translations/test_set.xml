@@ -1,0 +1,3 @@
+    <case description="commhistory-daemon-tests:ut_translations" name="translations">
+        <step expected_result="0">/opt/tests/@PROJECT_NAME@/ut_translations</step>
+    </case>
